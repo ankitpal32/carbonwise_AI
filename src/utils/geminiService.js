@@ -100,7 +100,7 @@ export function formatAdviceAsText(adviceObj) {
 /**
  * Fetch personalized advice from the secure serverless proxy (/api/coach)
  */
-export async function fetchCoachAdvice({ inputs, score, breakdown, impactLabel, weather, airQuality, locationInfo, goal, streak, history }) {
+export async function fetchCoachAdvice({ inputs, score, breakdown, impactLabel, weather, airQuality, locationInfo, goal, streak, history, userQuery }) {
   try {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 10000)
@@ -120,6 +120,7 @@ export async function fetchCoachAdvice({ inputs, score, breakdown, impactLabel, 
         goal,
         streak,
         history,
+        userQuery: typeof userQuery === 'string' && userQuery.trim() ? userQuery.trim().slice(0, 300) : undefined,
       }),
     })
 
@@ -143,6 +144,17 @@ export async function fetchCoachAdvice({ inputs, score, breakdown, impactLabel, 
 
   // Graceful deterministic fallback
   const fallback = getFallbackAdvice({ inputs, score, impactLabel, breakdown })
+  if (userQuery && typeof userQuery === 'string' && fallback) {
+    const q = userQuery.toLowerCase()
+    if (q.includes('electricity') || q.includes('energy') || q.includes('power')) {
+      fallback.summary = `Regarding your electricity inquiry: electricity is ~${(breakdown?.electricity || 0).toFixed(1)} kg CO₂e. Calibrating your AC to 24–25°C and reducing standby load offers your highest energy efficiency gain.`
+    } else if (q.includes('commute') || q.includes('transport') || q.includes('car')) {
+      fallback.summary = `Regarding your commute: transport accounts for ~${(breakdown?.transport || 0).toFixed(1)} kg CO₂e. Shifting 1–2 trips to public transit or cycling yields rapid reductions.`
+    } else {
+      fallback.summary = `Regarding "${userQuery.slice(0, 50)}": based on your current data, ${fallback.mainCategory} is your largest footprint area. Focused adjustments there yield the most immediate progress.`
+    }
+  }
+
   return {
     advice: fallback,
     textAdvice: formatAdviceAsText(fallback),

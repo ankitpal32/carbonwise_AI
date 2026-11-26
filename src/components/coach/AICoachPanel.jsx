@@ -4,18 +4,28 @@ import { IconRobot, IconSparkles, IconClose, IconTarget, IconArrowRight, IconShi
 import { fetchCoachAdvice } from '../../utils/geminiService'
 import { getImpactLevel } from '../../data/carbonData'
 
+const SUGGESTED_QUESTIONS = [
+  'What is contributing most to my footprint?',
+  'How can I reduce my electricity emissions?',
+  'How can I make my daily commute more sustainable?',
+  'What changes should I prioritise this week?',
+]
+
 export default function AICoachPanel({ open, onClose, entry, weather, airQuality, locationInfo, goal, streak, history = [] }) {
   const [loading, setLoading] = useState(false)
   const [advice, setAdvice] = useState(null)
   const [isOffline, setIsOffline] = useState(false)
   const [error, setError] = useState('')
+  const [customQuestion, setCustomQuestion] = useState('')
   const dialogRef = useRef(null)
+  const inputRef = useRef(null)
 
   useEffect(() => {
     if (open) {
       setAdvice(null)
       setError('')
       setIsOffline(false)
+      setCustomQuestion('')
       dialogRef.current?.focus()
     }
   }, [open])
@@ -25,10 +35,14 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
   const impactLevel = getImpactLevel(entry.score)
   const impactLabel = impactLevel.label
 
-  const handleGetAdvice = async () => {
+  const handleGetAdvice = async (overrideQuestion = null) => {
+    if (loading) return
     setLoading(true)
     setError('')
     try {
+      const q = typeof overrideQuestion === 'string' ? overrideQuestion : customQuestion
+      const trimmedQuery = q ? q.trim().slice(0, 300) : undefined
+
       const result = await fetchCoachAdvice({
         inputs: entry.inputs,
         score: entry.score,
@@ -40,6 +54,7 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
         goal,
         streak,
         history,
+        userQuery: trimmedQuery,
       })
       setAdvice(result.advice)
       setIsOffline(result.isOffline)
@@ -48,6 +63,21 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      if (customQuestion.trim() && !loading) {
+        handleGetAdvice()
+      }
+    }
+  }
+
+  const handleSuggestedClick = (q) => {
+    if (loading) return
+    setCustomQuestion(q)
+    handleGetAdvice(q)
   }
 
   const isStructured = advice && typeof advice === 'object' && advice.summary
@@ -102,18 +132,74 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
         </div>
 
         <div className="mt-5">
+          {/* Custom Question Input Section */}
+          <div className="mb-4 space-y-2">
+            <label htmlFor="coach-custom-query" className="block text-xs font-medium text-bark-300">
+              Ask a personalized sustainability question:
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="coach-custom-query"
+                ref={inputRef}
+                type="text"
+                value={customQuestion}
+                onChange={(e) => setCustomQuestion(e.target.value.slice(0, 300))}
+                onKeyDown={handleKeyDown}
+                placeholder="e.g. How can I reduce my electricity emissions?"
+                disabled={loading}
+                className="w-full rounded-xl border border-white/[0.1] bg-carbon-900/80 px-3.5 py-2.5 text-xs text-bark-100 placeholder:text-bark-500 focus:border-moss-400 focus:outline-none focus:ring-1 focus:ring-moss-400 disabled:opacity-50"
+                maxLength={300}
+                aria-label="Personalized sustainability question"
+              />
+              <button
+                type="button"
+                onClick={() => handleGetAdvice()}
+                disabled={loading || !customQuestion.trim()}
+                className="btn-primary shrink-0 px-4 py-2.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label="Send custom question"
+              >
+                Send
+              </button>
+            </div>
+            {customQuestion.length > 0 && (
+              <p className="text-right text-[10px] text-bark-500">
+                {customQuestion.length}/300
+              </p>
+            )}
+
+            {/* Suggested quick question pills */}
+            {!advice && (
+              <div className="pt-1">
+                <p className="text-[11px] font-medium text-bark-400 mb-1.5">Example questions:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGGESTED_QUESTIONS.map((q, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleSuggestedClick(q)}
+                      className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] text-bark-300 transition-colors hover:border-moss-500/40 hover:bg-moss-500/[0.08] hover:text-bark-100 disabled:opacity-50"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {!advice && !loading && (
-            <div className="space-y-4 text-center">
-              <p className="text-sm leading-relaxed text-bark-300">
-                Get tailored guidance based on your daily travel, electricity, meals, and packaging choices.
+            <div className="space-y-4 text-center border-t border-white/[0.06] pt-4">
+              <p className="text-xs leading-relaxed text-bark-400">
+                Or generate a comprehensive profile analysis based on all 4 lifestyle categories:
               </p>
               <button
                 type="button"
-                onClick={handleGetAdvice}
-                className="btn-primary w-full py-3 text-sm shadow-glow-moss"
+                onClick={() => handleGetAdvice('')}
+                className="btn-secondary w-full py-2.5 text-xs shadow-glow-moss"
               >
-                <IconSparkles className="w-4 h-4" />
-                Analyze My Habits & Give Advice
+                <IconSparkles className="w-3.5 h-3.5 text-lichen-400" />
+                Analyze My Full Habits Profile
               </button>
             </div>
           )}
@@ -121,7 +207,7 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
           {loading && (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] py-8 text-sm text-bark-300">
               <span className="h-3 w-3 animate-pulse-ring rounded-full bg-moss-400" />
-              <p className="text-xs text-bark-400">Analyzing your habits & local context...</p>
+              <p className="text-xs text-bark-400">Analyzing your habits & formulated guidance...</p>
             </div>
           )}
 
@@ -179,7 +265,7 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
 
               <button
                 type="button"
-                onClick={handleGetAdvice}
+                onClick={() => handleGetAdvice(customQuestion)}
                 className="btn-secondary w-full py-2.5 text-xs"
               >
                 <IconSparkles className="w-3.5 h-3.5 text-lichen-400" />

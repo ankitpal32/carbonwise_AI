@@ -1,11 +1,15 @@
 import React from 'react'
 import GlassCard from './GlassCard'
 import { IconLeaf, IconSparkles } from './Icons'
+import { clearAllData } from '../../utils/storage'
+
+const RESET_LOOP_WINDOW_MS = 15000 // 15 seconds
+const RESET_TIMESTAMP_KEY = '__carbonwise_last_error_reset__'
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { hasError: false, error: null, errorInfo: null }
+    this.state = { hasError: false, error: null, errorInfo: null, resetFailed: false }
     this.handleReload = this.handleReload.bind(this)
     this.handleReset = this.handleReset.bind(this)
   }
@@ -25,12 +29,45 @@ export default class ErrorBoundary extends React.Component {
 
   handleReset() {
     try {
-      window.localStorage.removeItem('carbonwise_today')
-      window.sessionStorage.clear()
-    } catch {
-      // Ignore
+      // Loop protection: check if a reset was already triggered within the last window
+      let lastReset = 0
+      try {
+        lastReset = Number(window.sessionStorage.getItem(RESET_TIMESTAMP_KEY)) || 0
+      } catch {
+        // sessionStorage unavailable
+      }
+
+      const now = Date.now()
+      if (lastReset > 0 && now - lastReset < RESET_LOOP_WINDOW_MS) {
+        console.warn('[CarbonWise ErrorBoundary] Consecutive reset detected within recovery window; redirecting home directly.')
+        window.location.href = '/'
+        return
+      }
+
+      try {
+        window.sessionStorage.setItem(RESET_TIMESTAMP_KEY, String(now))
+      } catch {
+        // Ignore sessionStorage write failure
+      }
+
+      // Execute authoritative storage reset for CarbonWise application keys only
+      const resetOk = clearAllData()
+      if (!resetOk) {
+        console.warn('[CarbonWise ErrorBoundary] clearAllData returned false, proceeding with home navigation.')
+      }
+
+      window.location.href = '/'
+    } catch (err) {
+      console.error('[CarbonWise ErrorBoundary] Error during reset recovery:', err)
+      this.setState({ resetFailed: true })
+      // Even if an unexpected error occurs during reset, attempt clean fallback to root
+      try {
+        window.location.href = '/'
+      } catch {
+        // Fallback to window reload
+        window.location.reload()
+      }
     }
-    window.location.href = '/'
   }
 
   render() {
@@ -49,6 +86,12 @@ export default class ErrorBoundary extends React.Component {
             <p className="mt-2 text-xs leading-relaxed text-bark-400">
               CarbonWise encountered an unexpected issue. Your saved data is secure in your browser.
             </p>
+
+            {this.state.resetFailed && (
+              <p className="mt-2 text-xs text-signal-bad">
+                Unable to clear temporary cache. Click &quot;Return to Home&quot; to continue.
+              </p>
+            )}
 
             {isDev && this.state.error && (
               <div className="mt-4 text-left p-3.5 rounded-xl border border-signal-bad/30 bg-signal-bad/10 text-xs font-mono text-signal-bad max-h-48 overflow-auto">
