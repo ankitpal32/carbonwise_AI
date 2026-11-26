@@ -398,18 +398,14 @@ export function getReductionPlan(breakdown) {
 
 export const CHALLENGES = [
   {
-    id: 'no-plastic-day',
-    title: 'No Plastic Day',
-    description: 'Go a full day without using any single-use plastic items or polybags.',
-    points: 20,
-    category: 'Plastic',
-  },
-  {
     id: 'walk-instead',
     title: 'Walk, Bike, or Transit',
     description: 'Replace at least one car/cab trip with walking, cycling, or public transit.',
     points: 15,
     category: 'Transportation',
+    estimatedSavingsKg: 1.8,
+    savingsLabel: '≈ Est. saving: 1.8 kg CO₂e',
+    savingsBasis: 'Replacing typical 10 km solo car trip (0.184 kg/km) with active transit or walking',
   },
   {
     id: 'energy-saver',
@@ -417,13 +413,9 @@ export const CHALLENGES = [
     description: 'Cut non-essential electricity use — keep AC at 24°C+ and unplug idle devices.',
     points: 15,
     category: 'Electricity',
-  },
-  {
-    id: 'plant-a-tree',
-    title: 'Plant or Tend Greens',
-    description: 'Plant a sapling, tend home plants, or support a local urban greens initiative.',
-    points: 30,
-    category: 'Offsetting',
+    estimatedSavingsKg: 1.4,
+    savingsLabel: '≈ Est. saving: 1.4 kg CO₂e',
+    savingsBasis: 'Saving ~2.0 kWh daily power via AC temperature optimization (24-25°C) and standby power cut at 0.713 kgCO2e/kWh CEA grid factor',
   },
   {
     id: 'meat-free-day',
@@ -431,6 +423,29 @@ export const CHALLENGES = [
     description: 'Eat fully vegetarian or plant-based for all meals today.',
     points: 15,
     category: 'Food',
+    estimatedSavingsKg: 1.7,
+    savingsLabel: '≈ Est. saving: 1.7 kg CO₂e',
+    savingsBasis: 'Delta between standard mixed daily diet (3.2 kg) and vegetarian daily diet (1.5 kg) from emission factors registry',
+  },
+  {
+    id: 'no-plastic-day',
+    title: 'No Plastic Day',
+    description: 'Go a full day without using any single-use plastic items or polybags.',
+    points: 20,
+    category: 'Plastic',
+    estimatedSavingsKg: 0.6,
+    savingsLabel: '≈ Est. saving: 0.6 kg CO₂e',
+    savingsBasis: 'Delta between medium packaging habit (0.9 kg) and low packaging habit (0.3 kg) from emission factors registry',
+  },
+  {
+    id: 'plant-a-tree',
+    title: 'Plant or Tend Greens',
+    description: 'Plant a sapling, tend home plants, or support a local urban greens initiative.',
+    points: 30,
+    category: 'Offsetting',
+    estimatedSavingsKg: null,
+    savingsLabel: 'Long-term ecological offset',
+    savingsBasis: 'Carbon sequestration occurs over decades (mature tree ~20-22 kg/yr); immediate daily Scope 3 reduction cannot be reliably quantified',
   },
   {
     id: 'second-hand-find',
@@ -438,6 +453,9 @@ export const CHALLENGES = [
     description: 'Choose a pre-owned item or reusable container instead of buying brand new.',
     points: 10,
     category: 'Consumption',
+    estimatedSavingsKg: null,
+    savingsLabel: 'Embodied waste avoidance',
+    savingsBasis: 'Embodied lifecycle emissions depend heavily on specific item type; not standardized to a single daily operational factor',
   },
 ]
 

@@ -54,14 +54,20 @@ CarbonWise AI is designed for individuals seeking to understand and lower their 
 - Directly links recommended reduction actions to daily eco challenges.
 
 ### 4. Sustainability Challenges & Badges
-- **Real-World Challenges:** Daily action tasks including *No Plastic Day* (20 pts), *Walk, Bike, or Transit* (15 pts), *Energy Saver Day* (15 pts), *Plant or Tend Greens* (30 pts), *Plant-Forward Meals* (15 pts), and *Reusable or Pre-Owned* (10 pts).
+- **Real-World Challenges & Grounded Savings:** Daily action tasks paired with documented emission factor benchmarks:
+  - 🚶 **Walk, Bike, or Transit** (15 pts) · $\approx 1.8\text{ kg CO}_2\text{e}$ estimated saving (replacing typical 10 km solo car trip).
+  - ⚡ **Energy Saver Day** (15 pts) · $\approx 1.4\text{ kg CO}_2\text{e}$ estimated saving (~2 kWh power reduction via AC thermostat at 24°C+ and standby cut).
+  - 🥗 **Plant-Forward Meals** (15 pts) · $\approx 1.7\text{ kg CO}_2\text{e}$ estimated saving (delta between standard mixed diet and vegetarian day).
+  - 🛍️ **No Plastic Day** (20 pts) · $\approx 0.6\text{ kg CO}_2\text{e}$ estimated saving (delta between medium and low single-use packaging).
+  - 🌱 **Plant or Tend Greens** (30 pts) · Qualitative long-term ecological offset (no arbitrary single-day Scope 3 claims).
+  - ♻️ **Reusable or Pre-Owned** (10 pts) · Embodied lifecycle waste avoidance (qualitative footprint reduction).
 - **Milestone Badges:** Progressive tier unlocks based on accumulated challenge points:
   - 🌱 **Green Beginner** (0+ points)
   - 🌿 **Eco Warrior** (100+ points)
   - 🌳 **Sustainability Champion** (200+ points)
 
 ### 5. AI Sustainability Coach (Google Gemini)
-- Server-side proxy (`/api/coach`) communicating with Google Gemini (`gemini-2.5-flash` with multi-model fallback).
+- Server-side proxy (`/api/coach`) communicating with Google Gemini (`gemini-3.8-flash` with multi-model fallback).
 - Evaluates the user's sanitized footprint breakdown, local weather, air quality, streak, and reduction goals.
 - Generates structured JSON advice consisting of a summary, highest-leverage category, concrete reduction swaps, a daily mini-challenge, and encouragement.
 - **Deterministic Offline Rule Engine:** Automatically provides rule-based recommendations if offline, unconfigured, or rate-limited, ensuring the interface never fails.
@@ -126,6 +132,51 @@ CarbonWise AI is designed for individuals seeking to understand and lower their 
                └───────────────────────────────┘
 ```
 
+### AI Sustainability Coach & Grounded Environmental Analyst
+
+The AI Coach operates through a secure, rate-limited serverless function (`/api/coach`) acting as a **Senior Carbon Accounting and Environmental Behavior Analyst**. It combines verified user footprint telemetry with deterministic calculations and native structured JSON schema enforcement.
+
+#### 1. How the AI Analysis Works
+1. **User Telemetry Formulation:** When the user requests guidance, the frontend passes sanitized numeric carbon estimates, category choices, active reduction targets, logging streaks, and optional ambient context (temperature, AQI).
+2. **Deterministic Calculations First:** Before invoking the model, deterministic algorithms compute:
+   - Category emission percentages ($E_{\text{sector}} / E_{\text{total}} \times 100$).
+   - The dominant emitting sector.
+   - Grounded potential daily savings using official project emission factors (CEA $0.713\text{ kg/kWh}$, DEFRA $0.184\text{ kg/km}$, dietary deltas).
+3. **Structured Prompt Construction:** The server compiles an injection-hardened prompt supplying exact figures, physical units, and environmental conditions.
+4. **Structured Gemini Generation:** Gemini generates a response enforced by a native `responseSchema` adhering to a strict JSON structure:
+   - `summary`: Concise overview referencing the user's specific footprint and top emitting sector.
+   - `dominantCategory`: Primary contributing category (Transport, Electricity, Food, or Plastic).
+   - `categoryAnalysis`: Physical mechanisms driving emissions in that sector.
+   - `recommendations`: 2 to 3 targeted, practical daily swaps tailored directly to user choices.
+   - `estimatedSavings`: Quantified potential daily savings grounded in project baseline factors.
+   - `contextualConsiderations`: Environmental advice factoring in local weather/AQI (e.g., avoiding outdoor cycling in severe AQI, adjusting thermostat in extreme heat).
+   - `limitations`: Explicit statement that figures are benchmarked model estimates.
+5. **Server-Side Schema Validation:** The response is validated and sanitized on the server before being sent to the client.
+6. **Resilient Multi-Tier Fallback:** If Gemini is unreachable, rate-limited, or returns invalid JSON, an offline rule-based recommendation engine produces identical structured recommendations deterministically.
+
+#### 2. What Data is Supplied to Gemini
+- **Footprint Metrics:** Total daily estimated $\text{kg CO}_2\text{e}$, impact rating level, and individual sector breakdown values ($\text{kg CO}_2\text{e}$) with calculated percentages.
+- **Habit Selections:** User choices (e.g., "car", "medium", "non-vegetarian", "high").
+- **Personal Goals & Gamification:** Active reduction goal percentage and logging streak count.
+- **Regional & Environmental Telemetry:** City/region name, ambient temperature, and AQI level (when available).
+- *Privacy Guarantee:* User inputs are treated strictly as passive data parameters. No names, passwords, or persistent profiles exist or are transmitted.
+
+#### 3. How Recommendations Are Grounded & Estimated Savings Calculated
+- **No Hallucinated Math:** The AI is strictly instructed not to invent emission factors or calculate hypothetical reductions out of thin air.
+- **Deterministic Savings Anchors:**
+  - *Car -> Transit Swap:* $25\text{ km}$ in solo car ($4.6\text{ kg}$) vs bus/metro ($2.1\text{ kg}$) $= 2.5\text{ kg CO}_2\text{e/day}$.
+  - *High Electricity Optimization:* $3.5\text{ kWh}$ conservation at CEA grid intensity ($0.713\text{ kg/kWh}$) $= 2.5\text{ kg CO}_2\text{e/day}$.
+  - *Meat-to-Plant Substitution:* Non-veg ($5.0\text{ kg}$) vs plant-forward meal ($1.5\text{ kg}$) $= 3.5\text{ kg CO}_2\text{e/day}$.
+  - *Packaging Reduction:* High ($1.8\text{ kg}$) vs reusable container ($0.3\text{ kg}$) $= 1.5\text{ kg CO}_2\text{e/day}$.
+- **Contextual Safety:** High AQI ($>150$) prevents outdoor cycling recommendations; high ambient heat ($\ge 35^\circ\text{C}$) advises thermostat moderation ($24–25^\circ\text{C}$) rather than shutting off air conditioning.
+
+#### 4. Limitations of AI-Generated Advice
+- Advice is designed for personal awareness and behavioral habit coaching, not industrial carbon audits or certified carbon offset accounting.
+- Figures represent indicative potential benchmarks rather than guaranteed empirical outcomes.
+- Offline fallback advice is automatically served if third-party AI APIs become unavailable.
+
+---
+
 ### Graceful Degradation Guarantee
 If external dependencies encounter issues (e.g., location permission denied, weather API timeout, or Gemini rate limits), CarbonWise AI handles the failure silently. The calculation engine, dashboard charts, challenge progress, and offline rule-based coaching remain completely usable.
 
@@ -184,8 +235,8 @@ The AI Sustainability Coach utilizes a secure serverless proxy architecture:
 │  - Reads GEMINI_API_KEY from secure server environment      │
 │  - Enforces IP sliding-window rate limiting (25 req / 10m)  │
 │  - Validates payload structure (< 32KB payload boundary)    │
-│  - Candidate model fallback hierarchy (gemini-2.5-flash -> │
-│    gemini-flash-latest -> gemini-2.0-flash -> gemini-1.5)    │
+│  - Candidate model fallback hierarchy (gemini-3.8-flash -> │
+│    gemini-flash-latest -> gemini-3.5-flash-lite)            │
 │  - Bounded exponential backoff retry for transient 429/503  │
 └──────────────┬───────────────────────────────▲──────────────┘
                │ (Prompt + JSON Schema)        │ (JSON Candidate Text)
@@ -222,7 +273,7 @@ CarbonWise AI does not require an account. User-side application data is stored 
 | **Styling** | Tailwind CSS 3.4.10 + PostCSS | Utility-first responsive design tokens |
 | **Data Visualization** | Recharts 2.12.7 | Interactive trend and breakdown charts |
 | **Serverless AI Proxy** | Node.js Serverless Function (`/api/coach`) | Server-side Gemini API proxy with rate limiting |
-| **AI Integration** | Google Gemini API (`gemini-2.5-flash`) | Contextual sustainability coaching |
+| **AI Integration** | Google Gemini API (`gemini-3.8-flash`) | Contextual sustainability coaching |
 | **Persistence** | Browser `localStorage` / `sessionStorage` | Zero-login client-side storage |
 | **Weather Telemetry** | Open-Meteo API / OpenWeatherMap | Local temperature, humidity, wind, and conditions |
 | **Air Quality Telemetry** | Open-Meteo Air Quality / OpenWeatherMap | Local AQI, $\text{PM}_{2.5}$, $\text{PM}_{10}$, and gas metrics |
@@ -354,7 +405,7 @@ http://localhost:5173
 | Variable | Scope | Required | Purpose |
 |---|---|---|---|
 | `GEMINI_API_KEY` | **Server-side only** | Optional | Google Gemini API key used by `/api/coach` for live AI coaching. If omitted, the app uses its offline rule engine. |
-| `GEMINI_MODEL` | **Server-side only** | Optional | Overrides primary Gemini model (default: `gemini-2.5-flash`). |
+| `GEMINI_MODEL` | **Server-side only** | Optional | Overrides primary Gemini model (default: `gemini-3.8-flash`). |
 | `VITE_OPENWEATHER_API_KEY` | **Client-side** | Optional | OpenWeatherMap key. If omitted, the app uses keyless Open-Meteo telemetry automatically. |
 
 > **Security Notice:** Never commit `.env` or any real API keys to version control. `GEMINI_API_KEY` must never be given a `VITE_` prefix, as Vite exposes `VITE_*` variables directly to client-side bundles.
@@ -374,7 +425,7 @@ CarbonWise AI is designed for deployment on **Vercel** with static frontend host
    - Install Command: `npm install`
 4. **Configure Environment Variables** in Vercel Project Settings:
    - `GEMINI_API_KEY`: `<your_gemini_api_key>` (Production, Preview, Development)
-   - `GEMINI_MODEL`: `gemini-2.5-flash` (Optional)
+   - `GEMINI_MODEL`: `gemini-3.8-flash` (Optional)
 5. **Deploy:** Click **Deploy**. Vercel will build the React SPA and deploy `/api/coach` as a Node.js serverless function.
 6. **Verification:**
    - Test frontend navigation (`/`, `/dashboard`, `/challenges`, `/about`, `/settings`).

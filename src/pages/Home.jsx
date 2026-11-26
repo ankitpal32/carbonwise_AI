@@ -395,7 +395,7 @@ export default function Home() {
               Real-World Eco Challenges
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-bark-400">
-              Turn small daily decisions into streaks, badge unlocks, and measurable carbon savings.
+              Turn small daily decisions into streaks, badge unlocks, and benchmarked carbon savings.*
             </p>
           </div>
           <Link
@@ -423,7 +423,9 @@ export default function Home() {
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-white/[0.05] text-[11px] text-moss-400 font-medium">
-                ≈ Saves {ch.estimatedSavingsKg} kg CO₂e
+                {typeof ch.estimatedSavingsKg === 'number' && Number.isFinite(ch.estimatedSavingsKg)
+                  ? `≈ Est. saving: ${ch.estimatedSavingsKg.toFixed(1)} kg CO₂e`
+                  : (ch.savingsLabel || 'Long-term ecological benefit')}
               </div>
             </GlassCard>
           ))}

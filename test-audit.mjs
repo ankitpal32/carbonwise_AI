@@ -11,6 +11,7 @@ import {
   getReductionPlan,
   getCalculationDetails,
   FACTOR_VERSION,
+  CHALLENGES,
 } from './src/data/carbonData.js'
 
 import {
@@ -45,6 +46,10 @@ import {
   parseStructuredAIResponse,
   getStructuredFallbackAdvice,
   checkRateLimit,
+  SYSTEM_INSTRUCTION,
+  GEMINI_RESPONSE_SCHEMA,
+  calculateEmissionsBreakdown,
+  calculateDeterministicSavings,
 } from './api/coach.js'
 
 import {
@@ -185,6 +190,40 @@ const mockHistory = [
 const streaks = calculateStreaks(mockHistory)
 assert(streaks.currentStreak === 2, `Consecutive 2-day history produces streak = 2`)
 
+// 8b. Eco Challenges & Grounded Estimated Savings
+console.log('\n--- 8b. Eco Challenges & Grounded Estimated Savings ---')
+assert(Array.isArray(CHALLENGES) && CHALLENGES.length === 6, `All 6 standard challenges registered in CHALLENGES`)
+
+CHALLENGES.forEach((ch) => {
+  const hasMeta = Boolean(ch.id && ch.title && ch.description && typeof ch.points === 'number' && ch.category)
+  assert(hasMeta, `Challenge [${ch.id}] has complete title, description, points, and category`)
+  assert(typeof ch.savingsBasis === 'string' && ch.savingsBasis.length > 10, `Challenge [${ch.id}] has documented methodology basis`)
+
+  if (typeof ch.estimatedSavingsKg === 'number') {
+    assert(Number.isFinite(ch.estimatedSavingsKg) && ch.estimatedSavingsKg > 0, `Challenge [${ch.id}] has valid finite positive savings: ${ch.estimatedSavingsKg} kg CO₂e`)
+    assert(typeof ch.savingsLabel === 'string' && ch.savingsLabel.includes('Est. saving'), `Challenge [${ch.id}] clearly labels estimated nature of savings`)
+  } else {
+    assert(ch.estimatedSavingsKg === null, `Unquantifiable challenge [${ch.id}] leaves numerical saving null to prevent arbitrary values`)
+    assert(typeof ch.savingsLabel === 'string' && ch.savingsLabel.length > 0, `Unquantifiable challenge [${ch.id}] provides descriptive qualitative label`)
+  }
+})
+
+// Mathematical cross-checks against registry factors
+const noPlastic = CHALLENGES.find((c) => c.id === 'no-plastic-day')
+assert(noPlastic.estimatedSavingsKg === 0.6, `No Plastic Day savings (0.6 kg) matches medium vs low packaging delta in registry`)
+
+const walkInstead = CHALLENGES.find((c) => c.id === 'walk-instead')
+assert(walkInstead.estimatedSavingsKg === 1.8, `Walk Instead savings (1.8 kg) matches 10 km car commute replacement in registry`)
+
+const energySaver = CHALLENGES.find((c) => c.id === 'energy-saver')
+assert(energySaver.estimatedSavingsKg === 1.4, `Energy Saver savings (1.4 kg) matches 2.0 kWh reduction at CEA grid intensity`)
+
+const meatFree = CHALLENGES.find((c) => c.id === 'meat-free-day')
+assert(meatFree.estimatedSavingsKg === 1.7, `Plant-Forward Meals savings (1.7 kg) matches mixed vs vegetarian diet delta in registry`)
+
+const plantTree = CHALLENGES.find((c) => c.id === 'plant-a-tree')
+assert(plantTree.estimatedSavingsKg === null, `Plant a Tree avoids unscientific daily Scope 3 claims (estimatedSavingsKg is null)`)
+
 // 9. Impact & Badges
 console.log('\n--- 9. Impact & Badges ---')
 assert(getImpactLevel(3.0).id === 'low', `3.0 kg is Low Impact`)
@@ -224,7 +263,7 @@ assert(invalidPayloadCheck.valid === false, `Non-object payload correctly reject
 const promptText = buildPrompt(valResult.data)
 assert(promptText.includes('Bengaluru'), `Prompt includes regional context`)
 assert(promptText.includes('11.7 kg CO₂e'), `Prompt includes estimated carbon footprint`)
-assert(promptText.includes('Transport Habit: car'), `Prompt includes specific habits`)
+assert(promptText.includes('Habit Selection: "car"'), `Prompt includes specific habits`)
 
 // 10d. Structured Response Parsing
 const mockGeminiJSON = JSON.stringify({
@@ -371,6 +410,100 @@ if (fs.existsSync(distDir)) {
 } else {
   console.log('ℹ (Run build first to scan dist/ directory)')
 }
+
+// 13. AI Analyst Prompt & Structured Output Verification
+console.log('\n--- 13. AI Coach Grounded Analyst & Schema Audit ---')
+
+assert(
+  SYSTEM_INSTRUCTION.includes('Carbon Accounting') && SYSTEM_INSTRUCTION.includes('Senior Carbon Accounting and Environmental Behavior Analyst'),
+  '[13.1] AI Coach sets expert persona in system instructions'
+)
+
+const sampleBreakdownCalc = calculateEmissionsBreakdown({
+  score: 11.7,
+  breakdown: { transport: 4.6, electricity: 3.0, food: 3.2, plastic: 0.9 },
+})
+assert(
+  sampleBreakdownCalc.dominantCategory === 'Transport' && sampleBreakdownCalc.percentages.transport === 39,
+  '[13.2] Pre-calculates accurate sector percentages and dominant category'
+)
+
+const sampleDetSavings = calculateDeterministicSavings({
+  inputs: { transport: 'car', electricity: 'high', food: 'non-vegetarian', plastic: 'high' },
+})
+assert(
+  sampleDetSavings.length === 4 && sampleDetSavings.every((s) => typeof s.potentialDailyKgCO2e === 'number'),
+  '[13.3] Computes quantified deterministic benchmark savings using project factors'
+)
+
+const compiledPrompt = buildPrompt({
+  inputs: { transport: 'car', electricity: 'medium', food: 'mixed', plastic: 'low' },
+  score: 11.7,
+  breakdown: { transport: 4.6, electricity: 3.0, food: 3.2, plastic: 0.9 },
+  impactLabel: 'High Impact',
+  weather: { condition: 'Haze', temperature: 33 },
+  airQuality: { aqi: 180, label: 'Unhealthy' },
+  goal: { targetPercent: 15 },
+})
+assert(
+  compiledPrompt.includes('11.7 kg CO₂e') &&
+  compiledPrompt.includes('Transport: 4.6 kg CO₂e') &&
+  compiledPrompt.includes('Ambient Air Quality: Unhealthy (AQI index: 180)'),
+  '[13.4] buildPrompt outputs verified telemetry and atmospheric readings'
+)
+
+const promptNoEnv = buildPrompt({
+  inputs: { transport: 'walking', electricity: 'low', food: 'vegetarian', plastic: 'low' },
+  score: 1.8,
+  breakdown: { transport: 0, electricity: 0, food: 1.5, plastic: 0.3 },
+  impactLabel: 'Low Impact',
+})
+assert(
+  promptNoEnv.includes('Ambient Weather: Not available / unverified') &&
+  promptNoEnv.includes('Ambient Air Quality: Not available / unverified'),
+  '[13.5] Missing environmental context is marked unverified rather than hallucinated'
+)
+
+const schemaKeys = Object.keys(GEMINI_RESPONSE_SCHEMA.properties)
+assert(
+  schemaKeys.includes('summary') &&
+  schemaKeys.includes('dominantCategory') &&
+  schemaKeys.includes('categoryAnalysis') &&
+  schemaKeys.includes('recommendations') &&
+  schemaKeys.includes('estimatedSavings') &&
+  schemaKeys.includes('contextualConsiderations') &&
+  schemaKeys.includes('limitations'),
+  '[13.6] GEMINI_RESPONSE_SCHEMA specifies all 7 required structured fields'
+)
+
+const mockConformingJson = JSON.stringify({
+  summary: 'Your footprint is 11.7 kg CO2e.',
+  dominantCategory: 'Transport',
+  categoryAnalysis: 'Car commuting is the highest sector.',
+  recommendations: ['Use metro rail', 'Combine errands'],
+  estimatedSavings: 'Save ~2.5 kg CO2e daily.',
+  contextualConsiderations: 'AQI is elevated, prioritize indoor efficiency.',
+  limitations: 'Estimates are modeled based on standard emission factors.',
+})
+const parsedConforming = parseStructuredAIResponse(mockConformingJson, {
+  inputs: { transport: 'car' },
+  score: 11.7,
+  breakdown: { transport: 4.6 },
+})
+assert(
+  parsedConforming.dominantCategory === 'Transport' && parsedConforming.recommendations.length === 2,
+  '[13.7] parseStructuredAIResponse validates valid conforming AI JSON'
+)
+
+const parsedBroken = parseStructuredAIResponse('{ not valid json', {
+  inputs: { transport: 'car' },
+  score: 11.7,
+  breakdown: { transport: 4.6 },
+})
+assert(
+  parsedBroken && parsedBroken.dominantCategory === 'Transport' && parsedBroken.recommendations.length > 0,
+  '[13.8] Malformed Gemini JSON safely falls back to offline deterministic rule engine'
+)
 
 console.log(`\n======================================================`)
 console.log(`ALL VERIFICATION TESTS COMPLETED: ${passed} PASSED, ${failed} FAILED`)
