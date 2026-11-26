@@ -634,6 +634,116 @@ assert(cleanGoal === null, '[15.8] Reset goal returns null initial state')
 // Clean up unrelated test key
 window.localStorage.removeItem('unrelated_user_app_token')
 
+// 16. Production Security Enhancements Audit
+console.log('\n--- 16. Production Security Hardening Audit ---')
+
+// 16.1 Vercel security headers configuration
+const vercelConfigRaw = fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8')
+const vercelConfig = JSON.parse(vercelConfigRaw)
+assert(Array.isArray(vercelConfig.headers) && vercelConfig.headers.length > 0, '[16.1] vercel.json defines HTTP response security headers')
+
+const globalHeaders = vercelConfig.headers[0].headers || []
+const headerKeys = globalHeaders.map((h) => h.key)
+assert(
+  headerKeys.includes('X-Content-Type-Options') &&
+  headerKeys.includes('X-Frame-Options') &&
+  headerKeys.includes('Referrer-Policy') &&
+  headerKeys.includes('Permissions-Policy') &&
+  headerKeys.includes('Content-Security-Policy'),
+  '[16.2] Comprehensive security headers (CSP, nosniff, DENY, Referrer-Policy, Permissions-Policy) present'
+)
+
+const cspHeader = globalHeaders.find((h) => h.key === 'Content-Security-Policy')?.value || ''
+assert(
+  cspHeader.includes("default-src 'self'") &&
+  cspHeader.includes("frame-ancestors 'none'") &&
+  cspHeader.includes('https://api.open-meteo.com') &&
+  cspHeader.includes('https://air-quality-api.open-meteo.com'),
+  '[16.3] CSP protects frame ancestors while allowing legitimate client telemetry endpoints'
+)
+
+// 16.2 Client IP extraction using documented Vercel headers
+const { extractClientIp } = await import('./api/coach.js')
+assert(
+  extractClientIp({ 'x-vercel-forwarded-for': '203.0.113.195, 10.0.0.1' }) === '203.0.113.195',
+  '[16.4] extractClientIp prioritizes documented x-vercel-forwarded-for leftmost IP'
+)
+assert(
+  extractClientIp({ 'x-real-ip': '198.51.100.22' }) === '198.51.100.22',
+  '[16.5] extractClientIp falls back to x-real-ip'
+)
+assert(
+  extractClientIp({ 'x-forwarded-for': '192.0.2.1, 10.0.0.2' }) === '192.0.2.1',
+  '[16.6] extractClientIp handles standard x-forwarded-for correctly'
+)
+assert(
+  extractClientIp({}) === 'client',
+  '[16.7] extractClientIp handles missing headers safely'
+)
+
+// 16.3 Production GET diagnostic endpoint restriction in coach handler
+const coachHandlerModule = await import('./api/coach.js')
+const coachHandler = coachHandlerModule.default
+
+const mockRes405 = {
+  statusCode: null,
+  body: null,
+  headers: {},
+  setHeader(k, v) { this.headers[k] = v },
+  status(code) { this.statusCode = code; return this },
+  json(data) { this.body = data; return this },
+}
+
+// Emulate production environment
+const originalNodeEnv = process.env.NODE_ENV
+process.env.NODE_ENV = 'production'
+await coachHandler({ method: 'GET', headers: {} }, mockRes405)
+process.env.NODE_ENV = originalNodeEnv
+
+assert(
+  mockRes405.statusCode === 405 && mockRes405.headers['Allow']?.includes('POST'),
+  '[16.8] Diagnostic GET model-discovery route disabled with 405 Method Not Allowed in production'
+)
+
+// 16.4 Cross-origin restriction in coach handler
+const mockRes403 = {
+  statusCode: null,
+  body: null,
+  headers: {},
+  setHeader(k, v) { this.headers[k] = v },
+  status(code) { this.statusCode = code; return this },
+  json(data) { this.body = data; return this },
+}
+process.env.NODE_ENV = 'production'
+await coachHandler(
+  {
+    method: 'POST',
+    headers: {
+      origin: 'https://evil-unauthorized-site.com',
+      host: 'carbonwise.vercel.app',
+    },
+    body: JSON.stringify({ score: 10 }),
+  },
+  mockRes403
+)
+process.env.NODE_ENV = originalNodeEnv
+
+assert(
+  mockRes403.statusCode === 403,
+  '[16.9] Unauthorized cross-origin POST rejected with 403 Forbidden in production'
+)
+
+// 16.5 5MB maximum file-size limit verified in Settings.jsx
+const settingsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Settings.jsx'), 'utf8')
+assert(
+  settingsSrc.includes('MAX_FILE_SIZE_BYTES') && settingsSrc.includes('5 * 1024 * 1024'),
+  '[16.10] Settings backup file upload explicitly enforces 5 MB maximum ceiling'
+)
+assert(
+  settingsSrc.includes('Existing data was preserved'),
+  '[16.11] Settings backup file upload explicitly preserves existing user data on import error'
+)
+
 console.log(`\n======================================================`)
 console.log(`ALL VERIFICATION TESTS COMPLETED: ${passed} PASSED, ${failed} FAILED`)
 console.log(`======================================================\n`)

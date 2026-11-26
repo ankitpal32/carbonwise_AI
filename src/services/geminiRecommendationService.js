@@ -63,7 +63,9 @@ export async function getGeminiRecommendations({ weather, airQuality, carbonScor
       }
     }
   } catch (err) {
-    console.info('[Env Recommendations] Using offline fallback:', err.message)
+    if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
+      console.info('[Env Recommendations] Using offline fallback:', err.message)
+    }
   }
 
   return getEnvironmentalRecommendation({ weather, airQuality, carbonScore, impactLabel })

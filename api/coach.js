@@ -22,10 +22,37 @@ const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models
 const MAX_PAYLOAD_BYTES = 32 * 1024 // 32 KB limit
 const REQUEST_TIMEOUT_MS = 10000
 
-// In-Memory Sliding-Window Rate Limiter
+// Production Rate Limiter Architecture Note:
+// In a single-instance or local environment, this sliding-window Map enforces bounded IP quotas.
+// Note: In distributed serverless deployments (e.g. multi-region Vercel Lambdas), in-memory Maps
+// are per-container. For full global distributed enforcement, pair this with Vercel Edge Firewall
+// rate limiting rules or an edge Redis/KV store.
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000 // 10 minutes
 const RATE_LIMIT_MAX_REQUESTS = 25 // 25 calls per window
 const rateLimitMap = new Map()
+
+/**
+ * Extract client IP using documented Vercel and standard reverse proxy headers
+ * - x-vercel-forwarded-for: trusted leftmost IP added by Vercel edge proxy
+ * - x-real-ip: alternative edge client IP header
+ * - x-forwarded-for: fallback standard multi-hop header (takes leftmost client IP)
+ */
+export function extractClientIp(headers = {}) {
+  if (!headers || typeof headers !== 'object') return 'client'
+  const vercelIp = headers['x-vercel-forwarded-for']
+  if (vercelIp && typeof vercelIp === 'string') {
+    return vercelIp.split(',')[0].trim()
+  }
+  const realIp = headers['x-real-ip']
+  if (realIp && typeof realIp === 'string') {
+    return realIp.trim()
+  }
+  const xff = headers['x-forwarded-for']
+  if (xff && typeof xff === 'string') {
+    return xff.split(',')[0].trim()
+  }
+  return 'client'
+}
 
 export function checkRateLimit(clientIp) {
   if (!clientIp) return { allowed: true }
@@ -765,9 +792,16 @@ export async function getAvailableGeminiModels(apiKey) {
  */
 export default async function handler(req, res) {
   const startTime = Date.now()
+  const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production'
 
-  // Diagnostic GET route for model discovery (development / verification)
+  // Diagnostic GET route for model discovery (development & non-production ONLY)
+  // Disabled in production to prevent model configuration reconnaissance and quota probing
   if (req.method === 'GET') {
+    if (isProd) {
+      if (res.setHeader) res.setHeader('Allow', ['POST'])
+      return res.status ? res.status(405).json({ error: 'Method Not Allowed' }) : null
+    }
+
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) {
       return res.status(200).json({ status: 'offline', message: 'No GEMINI_API_KEY configured' })
@@ -780,15 +814,40 @@ export default async function handler(req, res) {
     })
   }
 
-  // HTTP Method Check
+  // HTTP Method Check: Only POST is allowed for AI coaching
   if (req.method !== 'POST') {
-    if (res.setHeader) res.setHeader('Allow', ['GET', 'POST'])
+    if (res.setHeader) res.setHeader('Allow', isProd ? ['POST'] : ['GET', 'POST'])
     return res.status ? res.status(405).json({ error: 'Method Not Allowed' }) : null
   }
 
-  // Client IP for abuse prevention & rate limiting
-  const clientIp = (req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || 'client'
-  const rateLimit = checkRateLimit(String(clientIp).split(',')[0].trim())
+  // Origin Validation: Restrict external browser origins from consuming the API
+  const origin = req.headers && (req.headers.origin || req.headers.referer)
+  const host = req.headers && req.headers.host
+  if (origin && host && typeof origin === 'string') {
+    try {
+      const originUrl = new URL(origin)
+      // Allow localhost in development, same-origin, or matching Vercel host
+      const isAllowedOrigin =
+        originUrl.host === host ||
+        originUrl.hostname === 'localhost' ||
+        originUrl.hostname === '127.0.0.1' ||
+        originUrl.hostname.endsWith('.vercel.app')
+
+      if (!isAllowedOrigin && isProd) {
+        console.warn(`[Coach Proxy] Blocked unauthorized cross-origin request from: ${originUrl.origin}`)
+        return res.status(403).json({ error: 'Cross-origin request forbidden' })
+      }
+    } catch {
+      // If origin header is malformed, reject in production
+      if (isProd) {
+        return res.status(400).json({ error: 'Malformed Origin or Referer header' })
+      }
+    }
+  }
+
+  // Client IP for abuse prevention & rate limiting (using documented Vercel headers)
+  const clientIp = extractClientIp(req.headers)
+  const rateLimit = checkRateLimit(clientIp)
 
   // Server-side API key retrieval
   const apiKey = process.env.GEMINI_API_KEY

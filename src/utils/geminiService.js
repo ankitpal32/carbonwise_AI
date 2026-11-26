@@ -139,7 +139,9 @@ export async function fetchCoachAdvice({ inputs, score, breakdown, impactLabel, 
       }
     }
   } catch (err) {
-    console.info('[CarbonWise Coach] Using offline fallback due to network/server state:', err.message)
+    if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
+      console.info('[CarbonWise Coach] Using offline fallback due to network/server state:', err.message)
+    }
   }
 
   // Graceful deterministic fallback

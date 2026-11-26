@@ -42,12 +42,32 @@ export default function Settings() {
     URL.revokeObjectURL(url)
   }
 
+  const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB maximum file upload limit
+
   const handleFileUpload = (e) => {
     setImportStatus(null)
     const file = e.target.files?.[0]
     if (!file) return
 
+    // Enforce 5MB file-size ceiling before reading into memory
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setImportStatus({
+        type: 'error',
+        message: 'File size exceeds maximum allowed limit (5 MB). Please select a valid CarbonWise backup file.',
+      })
+      e.target.value = ''
+      return
+    }
+
     const reader = new FileReader()
+    reader.onerror = () => {
+      setImportStatus({
+        type: 'error',
+        message: 'Unable to read the selected file. Existing data was preserved.',
+      })
+      e.target.value = ''
+    }
+
     reader.onload = (event) => {
       const content = event.target?.result
       if (typeof content === 'string') {
@@ -55,9 +75,13 @@ export default function Settings() {
         if (result.success) {
           setImportStatus({ type: 'success', message: 'Data successfully restored from backup file!' })
         } else {
-          setImportStatus({ type: 'error', message: result.error || 'Failed to import backup data.' })
+          setImportStatus({
+            type: 'error',
+            message: result.error || 'Failed to import backup data. Existing data was preserved.',
+          })
         }
       }
+      e.target.value = ''
     }
     reader.readAsText(file)
   }
