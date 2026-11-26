@@ -1,19 +1,35 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import PageLayout from '../components/layout/PageLayout'
 import CalculatorForm from '../components/calculator/CalculatorForm'
 import ResultPanel from '../components/calculator/ResultPanel'
 import StatCard from '../components/common/StatCard'
 import GlassCard from '../components/common/GlassCard'
-import WeeklyTrendChart from '../components/dashboard/WeeklyTrendChart'
-import CategoryBreakdownChart from '../components/dashboard/CategoryBreakdownChart'
 import EnvironmentPanel from '../components/dashboard/EnvironmentPanel'
 import ReductionPlanner from '../components/dashboard/ReductionPlanner'
 import GoalTracker from '../components/dashboard/GoalTracker'
-import AICoachPanel from '../components/coach/AICoachPanel'
 import { useCarbonData } from '../hooks/useCarbonData'
 import { useEnvData } from '../hooks/useEnvData'
 import { getReductionPlan } from '../data/carbonData'
 import { IconTarget, IconTrendUp, IconTrendDown, IconAward, IconSparkles, IconRobot, IconCheck, MapPin, Flame } from '../components/common/Icons'
+
+const WeeklyTrendChart = lazy(() => import('../components/dashboard/WeeklyTrendChart'))
+const CategoryBreakdownChart = lazy(() => import('../components/dashboard/CategoryBreakdownChart'))
+const AICoachPanel = lazy(() => import('../components/coach/AICoachPanel'))
+
+function ChartSkeleton({ label }) {
+  return (
+    <div
+      className="flex h-64 w-full items-center justify-center rounded-2xl border border-white/[0.07] bg-white/[0.025] p-6 text-xs text-bark-400"
+      role="status"
+      aria-label={`Loading ${label}`}
+    >
+      <div className="flex items-center gap-2">
+        <div className="h-4 w-4 animate-spin rounded-full border-2 border-moss-400 border-t-transparent" />
+        <span>Loading {label}...</span>
+      </div>
+    </div>
+  )
+}
 
 export default function Dashboard() {
   const {
@@ -253,8 +269,12 @@ export default function Dashboard() {
 
         {/* Charts */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <WeeklyTrendChart history={history} />
-          <CategoryBreakdownChart breakdown={today?.breakdown} />
+          <Suspense fallback={<ChartSkeleton label="weekly emission trend chart" />}>
+            <WeeklyTrendChart history={history} />
+          </Suspense>
+          <Suspense fallback={<ChartSkeleton label="category emission breakdown chart" />}>
+            <CategoryBreakdownChart breakdown={today?.breakdown} />
+          </Suspense>
         </div>
 
         <div className="mt-6">
@@ -273,17 +293,21 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <AICoachPanel
-        open={coachOpen}
-        onClose={() => setCoachOpen(false)}
-        entry={today}
-        weather={weather}
-        airQuality={airQuality}
-        locationInfo={locationInfo}
-        goal={goal}
-        streak={currentStreak}
-        history={history}
-      />
+      {coachOpen && (
+        <Suspense fallback={null}>
+          <AICoachPanel
+            open={coachOpen}
+            onClose={() => setCoachOpen(false)}
+            entry={today}
+            weather={weather}
+            airQuality={airQuality}
+            locationInfo={locationInfo}
+            goal={goal}
+            streak={currentStreak}
+            history={history}
+          />
+        </Suspense>
+      )}
     </PageLayout>
   )
 }

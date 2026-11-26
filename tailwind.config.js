@@ -34,12 +34,13 @@ export default {
           100: '#e2ded7',
           200: '#cfc6b8',
           300: '#a89d8c',
-          400: '#7d7464',
+          400: '#988f81',
+          500: '#8c8273',
         },
         signal: {
           good: '#22a866',
           warn: '#d99e2b',
-          bad: '#d94f3d',
+          bad: '#e25b49',
         },
       },
       fontFamily: {

@@ -25,7 +25,7 @@ export default function Footer() {
           </p>
         </div>
 
-        <p className="mt-4 text-center text-[11px] text-bark-400/80 sm:text-left">
+        <p className="mt-4 text-center text-[11px] text-bark-400 sm:text-left">
           Carbon calculations are personal estimates based on published emission factors (GHG Protocol model), designed for environmental awareness rather than formal compliance auditing.
         </p>
       </div>

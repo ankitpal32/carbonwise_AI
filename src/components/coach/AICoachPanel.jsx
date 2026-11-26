@@ -165,7 +165,7 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
               </button>
             </div>
             {customQuestion.length > 0 && (
-              <p className="text-right text-[10px] text-bark-500">
+              <p className="text-right text-[10px] text-bark-400">
                 {customQuestion.length}/300
               </p>
             )}

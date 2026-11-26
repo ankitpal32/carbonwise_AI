@@ -170,7 +170,7 @@ export default function ResultPanel({ entry, onOpenCoach }) {
                       <span>Source: <b className="text-bark-300">{item.source} ({item.year})</b></span>
                     </div>
                     {item.notes && (
-                      <p className="mt-1.5 text-[11px] text-bark-400/80 italic">
+                      <p className="mt-1.5 text-[11px] text-bark-400 italic">
                         {item.notes}
                       </p>
                     )}
@@ -183,7 +183,7 @@ export default function ResultPanel({ entry, onOpenCoach }) {
                 <span className="text-sm font-bold text-moss-300">{entry.score.toFixed(2)} kg CO₂e/day</span>
               </div>
 
-              <p className="text-[11px] text-bark-400/80 leading-relaxed">
+              <p className="text-[11px] text-bark-400 leading-relaxed">
                 *Disclaimer: CarbonWise AI provides comparative estimates based on published research and government baselines (CEA India, UK DEFRA, US EPA, Our World in Data) to build intuition for personal habit formation, not certified corporate GHG audits.
               </p>
             </div>

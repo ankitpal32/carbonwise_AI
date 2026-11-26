@@ -37,7 +37,7 @@ export default function OptionSelector({ label, options, value, onChange, column
                 {opt.kg !== undefined ? `${opt.kg.toFixed(1)} kg` : ''}
               </span>
               {opt.blurb && (
-                <span className="text-[11px] leading-tight text-bark-400/80 line-clamp-2">{opt.blurb}</span>
+                <span className="text-[11px] leading-tight text-bark-400 line-clamp-2">{opt.blurb}</span>
               )}
             </button>
           )

@@ -836,6 +836,102 @@ assert(
   `[18.3] Zero raw Unicode emojis or dingbats found in src frontend JSX files (found: ${emojiViolations.length})`
 )
 
+// 19. Lighthouse Performance, SEO & Accessibility Regression Suite
+console.log('\n--- 19. Lighthouse Performance, SEO & Accessibility Regression Suite ---')
+
+// 19.1 Plain-text robots.txt
+const robotsTxt = fs.readFileSync(path.resolve(process.cwd(), 'public/robots.txt'), 'utf8')
+assert(
+  robotsTxt.includes('User-agent:') &&
+  robotsTxt.includes('Allow: /') &&
+  robotsTxt.includes('Sitemap:') &&
+  !robotsTxt.includes('<html') &&
+  !robotsTxt.includes('<!doctype'),
+  '[19.1] public/robots.txt serves valid plain-text crawler instructions with zero HTML tags'
+)
+
+// 19.2 sitemap.xml with canonical routes
+const sitemapXml = fs.readFileSync(path.resolve(process.cwd(), 'public/sitemap.xml'), 'utf8')
+assert(
+  sitemapXml.includes('<?xml') &&
+  sitemapXml.includes('<loc>https://carbonwise-ai.vercel.app/</loc>') &&
+  sitemapXml.includes('<loc>https://carbonwise-ai.vercel.app/dashboard</loc>') &&
+  sitemapXml.includes('<loc>https://carbonwise-ai.vercel.app/challenges</loc>') &&
+  sitemapXml.includes('<loc>https://carbonwise-ai.vercel.app/about</loc>') &&
+  sitemapXml.includes('<loc>https://carbonwise-ai.vercel.app/settings</loc>'),
+  '[19.2] public/sitemap.xml provides valid XML metadata indexing all 5 application routes'
+)
+
+// 19.3 index.html metadata & non-blocking fonts
+const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8')
+assert(
+  indexHtml.includes('<link rel="canonical"') &&
+  indexHtml.includes('<meta name="robots" content="index, follow') &&
+  indexHtml.includes('<meta property="og:title"') &&
+  indexHtml.includes('<meta name="twitter:card"') &&
+  indexHtml.includes('application/ld+json') &&
+  indexHtml.includes('rel="preload"') &&
+  indexHtml.includes('media="print"') &&
+  indexHtml.includes("onload=\"this.media='all'\""),
+  '[19.3] index.html includes complete SEO, Open Graph, Twitter, JSON-LD schema, and non-blocking font loading'
+)
+
+// 19.4 Route-level code splitting in App.jsx
+const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.jsx'), 'utf8')
+assert(
+  appSrc.includes('lazy(') &&
+  appSrc.includes('Suspense') &&
+  appSrc.includes("lazy(() => import('./pages/Home'))") &&
+  appSrc.includes("lazy(() => import('./pages/Dashboard'))"),
+  '[19.4] App.jsx implements route-level code splitting via React.lazy and Suspense'
+)
+
+// 19.5 Lazy-loading heavy charts and AICoachPanel in Dashboard.jsx
+const dashboardSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Dashboard.jsx'), 'utf8')
+assert(
+  dashboardSrc.includes("lazy(() => import('../components/dashboard/WeeklyTrendChart'))") &&
+  dashboardSrc.includes("lazy(() => import('../components/dashboard/CategoryBreakdownChart'))") &&
+  dashboardSrc.includes("lazy(() => import('../components/coach/AICoachPanel'))") &&
+  dashboardSrc.includes('{coachOpen && ('),
+  '[19.5] Dashboard.jsx lazy-loads Recharts components and defers AICoachPanel until explicitly toggled'
+)
+
+// 19.6 WCAG AA contrast compliance for theme colors
+function calcLuminance(r, g, b) {
+  const a = [r, g, b].map((v) => {
+    v /= 255
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  })
+  return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722
+}
+
+function hexToRgb(hex) {
+  const res = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
+  return res ? [parseInt(res[1], 16), parseInt(res[2], 16), parseInt(res[3], 16)] : [0, 0, 0]
+}
+
+function contrastRatio(hex1, hex2) {
+  const [r1, g1, b1] = hexToRgb(hex1)
+  const [r2, g2, b2] = hexToRgb(hex2)
+  const l1 = calcLuminance(r1, g1, b1)
+  const l2 = calcLuminance(r2, g2, b2)
+  const lighter = Math.max(l1, l2)
+  const darker = Math.min(l1, l2)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+const tailwindSrc = fs.readFileSync(path.resolve(process.cwd(), 'tailwind.config.js'), 'utf8')
+const barkSectionMatch = tailwindSrc.match(/bark:\s*\{([^}]+)\}/s)
+const bark400Match = barkSectionMatch ? barkSectionMatch[1].match(/400:\s*'(#[a-f\d]{6})'/i) : null
+const bark400Hex = bark400Match ? bark400Match[1] : ''
+const contrastOnBg = contrastRatio(bark400Hex, '#08140f')
+const contrastOnCard = contrastRatio(bark400Hex, '#0c1b14')
+
+assert(
+  contrastOnBg >= 4.5 && contrastOnCard >= 4.5,
+  `[19.6] tailwind.config.js bark-400 (${bark400Hex}) satisfies WCAG AA contrast >= 4.5:1 (got bg: ${contrastOnBg.toFixed(2)}:1, card: ${contrastOnCard.toFixed(2)}:1)`
+)
+
 console.log(`\n======================================================`)
 console.log(`ALL VERIFICATION TESTS COMPLETED: ${passed} PASSED, ${failed} FAILED`)
 console.log(`======================================================\n`)

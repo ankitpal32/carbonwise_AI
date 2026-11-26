@@ -175,7 +175,7 @@ export default function EnvironmentPanel({
                     Air quality data unavailable
                   </div>
                 )}
-                <p className="mt-3 text-[10px] text-bark-500 leading-tight">
+                <p className="mt-3 text-[10px] text-bark-400 leading-tight">
                   * Air quality reflects ambient regional monitoring, not an exact indoor measurement.
                 </p>
               </div>
