@@ -744,6 +744,98 @@ assert(
   '[16.11] Settings backup file upload explicitly preserves existing user data on import error'
 )
 
+// 17. Final Production-Readiness Findings Regression Suite
+console.log('\n--- 17. Final Production-Readiness Findings Regression Suite ---')
+
+// 17.1 ChallengeCard displays grounded estimated savings badge
+const challengeCardSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/challenges/ChallengeCard.jsx'), 'utf8')
+assert(
+  challengeCardSrc.includes('challenge.estimatedSavingsKg') &&
+  challengeCardSrc.includes('challenge.savingsLabel') &&
+  challengeCardSrc.includes('Est. saving:'),
+  '[17.1] ChallengeCard displays grounded benchmark savings (estimatedSavingsKg or savingsLabel)'
+)
+
+// 17.2 GoalTracker input bounds & inline validation
+const goalTrackerSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/dashboard/GoalTracker.jsx'), 'utf8')
+assert(
+  goalTrackerSrc.includes('min={5}') &&
+  goalTrackerSrc.includes('max={60}') &&
+  goalTrackerSrc.includes('Target must be between 5% and 60%'),
+  '[17.2] GoalTracker enforces explicit min=5, max=60 bounds with inline validation'
+)
+
+// 17.3 WeeklyTrendChart screen-reader accessibility table
+const weeklyChartSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/dashboard/WeeklyTrendChart.jsx'), 'utf8')
+assert(
+  weeklyChartSrc.includes('<table className="sr-only"') &&
+  weeklyChartSrc.includes('caption') &&
+  weeklyChartSrc.includes('th scope="col"'),
+  '[17.3] WeeklyTrendChart provides an accessible screen-reader data table alternative'
+)
+
+// 17.4 Footer dynamic year
+const footerSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/layout/Footer.jsx'), 'utf8')
+assert(
+  footerSrc.includes('new Date().getFullYear()'),
+  '[17.4] Footer renders dynamic copyright year using new Date().getFullYear()'
+)
+
+// 18. Professional React Icons & Unicode Emoji Deprecation Suite
+console.log('\n--- 18. Professional React Icons & Unicode Emoji Deprecation Suite ---')
+
+// 18.1 lucide-react package dependency
+const pkgJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'))
+assert(
+  Boolean(pkgJson.dependencies && pkgJson.dependencies['lucide-react']),
+  '[18.1] lucide-react is registered as a project dependency in package.json'
+)
+
+// 18.2 Icons.jsx re-exports core lucide-react icons
+const iconsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/common/Icons.jsx'), 'utf8')
+assert(
+  iconsSrc.includes("from 'lucide-react'") &&
+  iconsSrc.includes('MapPin') &&
+  iconsSrc.includes('Flame') &&
+  iconsSrc.includes('Check') &&
+  iconsSrc.includes('CheckCircle') &&
+  iconsSrc.includes('Car') &&
+  iconsSrc.includes('Zap') &&
+  iconsSrc.includes('Utensils') &&
+  iconsSrc.includes('Recycle'),
+  '[18.2] Icons.jsx provides centralized re-exports for lucide-react icons'
+)
+
+// 18.3 Zero raw Unicode emojis or dingbats in src JSX files
+function scanDirectoryForEmojis(dir) {
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{1FA70}-\u{1FAFF}\u{2713}\u{2714}]/u
+  const files = fs.readdirSync(dir)
+  let found = []
+
+  for (const file of files) {
+    const full = path.join(dir, file)
+    const st = fs.statSync(full)
+    if (st.isDirectory()) {
+      found = found.concat(scanDirectoryForEmojis(full))
+    } else if (file.endsWith('.jsx')) {
+      const content = fs.readFileSync(full, 'utf8')
+      const lines = content.split('\n')
+      lines.forEach((l, idx) => {
+        if (emojiRegex.test(l)) {
+          found.push(`${full}:${idx + 1} -> ${l.trim()}`)
+        }
+      })
+    }
+  }
+  return found
+}
+
+const emojiViolations = scanDirectoryForEmojis(path.resolve(process.cwd(), 'src'))
+assert(
+  emojiViolations.length === 0,
+  `[18.3] Zero raw Unicode emojis or dingbats found in src frontend JSX files (found: ${emojiViolations.length})`
+)
+
 console.log(`\n======================================================`)
 console.log(`ALL VERIFICATION TESTS COMPLETED: ${passed} PASSED, ${failed} FAILED`)
 console.log(`======================================================\n`)

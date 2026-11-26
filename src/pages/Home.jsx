@@ -16,6 +16,12 @@ import {
   IconChevronRight,
   IconArrowRight,
   IconCheck,
+  MapPin,
+  Car,
+  Zap,
+  Utensils,
+  Recycle,
+  Check,
 } from '../components/common/Icons'
 import { useEnvData } from '../hooks/useEnvData'
 import { useCarbonData } from '../hooks/useCarbonData'
@@ -102,7 +108,7 @@ export default function Home() {
           <div className="mt-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-base">📍</span>
+                <MapPin className="w-4 h-4 text-moss-400 shrink-0" />
                 <span className="font-semibold text-sm text-bark-100">
                   {locationInfo?.formattedName || 'Kolkata, West Bengal'}
                 </span>
@@ -183,7 +189,10 @@ export default function Home() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-moss-500/15 text-moss-400 ring-1 ring-moss-500/25">
               <IconCar className="w-5 h-5" />
             </span>
-            <h3 className="mt-4 font-display text-base font-semibold text-bark-200">🚗 Transport</h3>
+            <div className="mt-4 flex items-center gap-2">
+              <Car className="w-4 h-4 text-moss-400" />
+              <h3 className="font-display text-base font-semibold text-bark-200">Transport</h3>
+            </div>
             <p className="mt-2 text-xs leading-relaxed text-bark-400">
               Personal vehicle commutes, public bus routes, metro/train journeys, cycling, and walking footprint.
             </p>
@@ -196,7 +205,10 @@ export default function Home() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lichen-500/15 text-lichen-400 ring-1 ring-lichen-500/25">
               <IconBolt className="w-5 h-5" />
             </span>
-            <h3 className="mt-4 font-display text-base font-semibold text-bark-200">⚡ Electricity</h3>
+            <div className="mt-4 flex items-center gap-2">
+              <Zap className="w-4 h-4 text-lichen-400" />
+              <h3 className="font-display text-base font-semibold text-bark-200">Electricity</h3>
+            </div>
             <p className="mt-2 text-xs leading-relaxed text-bark-400">
               Household energy consumption tiers mapped to regional grid emission intensity factors.
             </p>
@@ -209,7 +221,10 @@ export default function Home() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-moss-500/15 text-moss-400 ring-1 ring-moss-500/25">
               <IconPlate className="w-5 h-5" />
             </span>
-            <h3 className="mt-4 font-display text-base font-semibold text-bark-200">🍽️ Lifestyle / Diet</h3>
+            <div className="mt-4 flex items-center gap-2">
+              <Utensils className="w-4 h-4 text-moss-400" />
+              <h3 className="font-display text-base font-semibold text-bark-200">Lifestyle / Diet</h3>
+            </div>
             <p className="mt-2 text-xs leading-relaxed text-bark-400">
               Daily dietary footprint comparing vegetarian, mixed, and animal-forward meal patterns.
             </p>
@@ -222,7 +237,10 @@ export default function Home() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lichen-500/15 text-lichen-400 ring-1 ring-lichen-500/25">
               <IconBottle className="w-5 h-5" />
             </span>
-            <h3 className="mt-4 font-display text-base font-semibold text-bark-200">♻️ Packaging & Plastics</h3>
+            <div className="mt-4 flex items-center gap-2">
+              <Recycle className="w-4 h-4 text-lichen-400" />
+              <h3 className="font-display text-base font-semibold text-bark-200">Packaging & Plastics</h3>
+            </div>
             <p className="mt-2 text-xs leading-relaxed text-bark-400">
               Single-use plastics, packaging consumption, and low-waste lifestyle habits.
             </p>
@@ -302,15 +320,15 @@ export default function Home() {
 
             <div className="mt-6 space-y-3">
               <div className="flex items-start gap-3">
-                <span className="text-moss-400 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p className="text-xs text-bark-300"><b>Proportional Breakdown:</b> Understand exact kg contributions from transport vs. energy vs. food.</p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="text-moss-400 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p className="text-xs text-bark-300"><b>Top Category Identification:</b> Pinpoints the largest opportunity for measurable reduction.</p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="text-moss-400 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p className="text-xs text-bark-300"><b>Day-over-Day Trends:</b> Track progress across 7-day rolling averages and streak counters.</p>
               </div>
             </div>
@@ -345,16 +363,22 @@ export default function Home() {
               </div>
 
               <div className="rounded-xl bg-white/[0.02] p-3.5 border border-white/[0.06] space-y-2">
-                <div className="flex justify-between text-xs">
-                  <span className="text-bark-300">🚗 Transport (Solo Car)</span>
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-bark-300 inline-flex items-center gap-1.5">
+                    <Car className="w-3.5 h-3.5 text-moss-400" />
+                    Transport (Solo Car)
+                  </span>
                   <span className="font-mono text-bark-200 font-semibold">4.6 kg (39%)</span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-white/[0.05] overflow-hidden">
                   <div className="h-full bg-moss-400 rounded-full w-[39%]" />
                 </div>
 
-                <div className="flex justify-between text-xs pt-1">
-                  <span className="text-bark-300">⚡ Electricity (Medium Grid)</span>
+                <div className="flex justify-between items-center text-xs pt-1">
+                  <span className="text-bark-300 inline-flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-lichen-400" />
+                    Electricity (Medium Grid)
+                  </span>
                   <span className="font-mono text-bark-200 font-semibold">3.0 kg (26%)</span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-white/[0.05] overflow-hidden">

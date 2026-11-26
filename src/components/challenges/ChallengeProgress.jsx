@@ -1,4 +1,5 @@
 import GlassCard from '../common/GlassCard'
+import { Flame } from '../common/Icons'
 
 export default function ChallengeProgress({ completedCount, totalCount, points, currentStreak = 0 }) {
   const pct = totalCount > 0 ? (completedCount / totalCount) * 100 : 0
@@ -16,8 +17,9 @@ export default function ChallengeProgress({ completedCount, totalCount, points, 
           {currentStreak > 0 && (
             <div>
               <p className="section-eyebrow">Current Streak</p>
-              <p className="mt-1 font-display text-2xl font-semibold text-moss-400">
-                🔥 {currentStreak} <span className="text-xs text-bark-400 font-normal">days</span>
+              <p className="mt-1 font-display text-2xl font-semibold text-moss-400 inline-flex items-center gap-1.5 justify-end">
+                <Flame className="w-5 h-5 text-moss-400 shrink-0" />
+                <span>{currentStreak}</span> <span className="text-xs text-bark-400 font-normal">days</span>
               </p>
             </div>
           )}

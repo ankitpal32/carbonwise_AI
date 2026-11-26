@@ -45,6 +45,27 @@ export default function WeeklyTrendChart({ history = [] }) {
       <p className="section-eyebrow">Weekly Trend</p>
       <h3 className="mt-1 font-display text-lg font-semibold text-bark-200">Emissions history</h3>
 
+      {/* Screen-reader accessible table summarizing the 7-day trend values */}
+      {hasData && (
+        <table className="sr-only" aria-label="7-Day Carbon Emissions Trend History">
+          <caption>7-Day Estimated Carbon Emissions History</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date / Day</th>
+              <th scope="col">Estimated Footprint (kg CO₂e)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {last7.map((entry, idx) => (
+              <tr key={idx}>
+                <td>{entry.date}</td>
+                <td>{entry.score.toFixed(1)} kg CO₂e</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
       <div className="mt-4 h-64 w-full">
         {hasData ? (
           <ResponsiveContainer width="100%" height="100%">

@@ -13,7 +13,7 @@ import AICoachPanel from '../components/coach/AICoachPanel'
 import { useCarbonData } from '../hooks/useCarbonData'
 import { useEnvData } from '../hooks/useEnvData'
 import { getReductionPlan } from '../data/carbonData'
-import { IconTarget, IconTrendUp, IconTrendDown, IconAward, IconSparkles, IconRobot, IconCheck } from '../components/common/Icons'
+import { IconTarget, IconTrendUp, IconTrendDown, IconAward, IconSparkles, IconRobot, IconCheck, MapPin, Flame } from '../components/common/Icons'
 
 export default function Dashboard() {
   const {
@@ -72,7 +72,7 @@ export default function Dashboard() {
 
             {/* Live Context Badge */}
             <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 backdrop-blur-md">
-              <span className="text-sm">📍</span>
+              <MapPin className="w-4 h-4 text-moss-400 shrink-0" />
               <div className="text-left text-xs">
                 <div className="flex items-center gap-1.5">
                   <span className="block font-medium text-bark-200 truncate max-w-[150px] sm:max-w-[200px]">
@@ -105,7 +105,12 @@ export default function Dashboard() {
             unit="kg CO₂e"
             icon={<IconTarget className="w-4 h-4" />}
             accent="moss"
-            trend={currentStreak > 0 ? `🔥 ${currentStreak} day streak` : 'Log today to start streak'}
+            trend={currentStreak > 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5 text-moss-400 shrink-0" />
+                <span>{currentStreak} day streak</span>
+              </span>
+            ) : 'Log today to start streak'}
           />
           <StatCard
             label="7-Day Average"

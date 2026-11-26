@@ -7,6 +7,7 @@ import {
   IconSparkles,
   IconAward,
   IconClose,
+  CheckCircle,
 } from '../components/common/Icons'
 import { getAllEmissionFactors, FACTOR_VERSION } from '../data/emissionFactors'
 import { useCarbonData } from '../hooks/useCarbonData'
@@ -214,8 +215,9 @@ export default function About() {
             </div>
 
             {resetSuccess && (
-              <p className="mt-3 text-xs text-moss-400 animate-rise" role="status">
-                ✓ All local data and history have been successfully reset.
+              <p className="mt-3 text-xs text-moss-400 animate-rise inline-flex items-center gap-1.5" role="status">
+                <CheckCircle className="w-3.5 h-3.5 text-moss-400 shrink-0" />
+                <span>All local data and history have been successfully reset.</span>
               </p>
             )}
           </GlassCard>

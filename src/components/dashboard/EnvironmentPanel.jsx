@@ -1,5 +1,5 @@
 import GlassCard from '../common/GlassCard'
-import { IconBolt, IconSparkles, IconLeaf } from '../common/Icons'
+import { IconBolt, IconSparkles, IconLeaf, MapPin } from '../common/Icons'
 
 function StatRow({ label, value, unit }) {
   return (
@@ -47,7 +47,7 @@ export default function EnvironmentPanel({
         <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm">📍</span>
+              <MapPin className="w-4 h-4 text-moss-400 shrink-0" />
               <span className="font-semibold text-sm text-bark-100">
                 {locationInfo?.formattedName || 'Kolkata, West Bengal'}
               </span>

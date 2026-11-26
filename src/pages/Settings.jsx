@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import PageLayout from '../components/layout/PageLayout'
 import GlassCard from '../components/common/GlassCard'
-import { IconClose, IconCheck, IconTarget, IconSparkles, IconRobot, IconShieldCheck } from '../components/common/Icons'
+import { IconClose, IconRobot, MapPin, Check, CheckCircle } from '../components/common/Icons'
 import { useCarbonData } from '../hooks/useCarbonData'
 import { useEnvData } from '../hooks/useEnvData'
 
@@ -118,7 +118,7 @@ export default function Settings() {
                   Used solely to retrieve local weather conditions, air quality index, and regional carbon benchmarks.
                 </p>
                 <div className="mt-3 flex items-center gap-2 text-xs text-bark-300">
-                  <span>📍 Active context:</span>
+                  <span className="inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-moss-400 shrink-0" /> Active context:</span>
                   <span className="font-semibold text-moss-300">
                     {locationInfo?.formattedName || 'Default Regional Baseline'}
                   </span>
@@ -241,23 +241,23 @@ export default function Settings() {
             </h2>
             <div className="mt-3 space-y-3 text-xs leading-relaxed text-bark-300">
               <div className="flex items-start gap-2.5">
-                <span className="text-moss-400 mt-0.5 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p><b>No Accounts or Passwords:</b> You are never asked to register, log in, or provide an email address.</p>
               </div>
               <div className="flex items-start gap-2.5">
-                <span className="text-moss-400 mt-0.5 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p><b>User-Controlled Location:</b> Browser geolocation is requested only with your explicit permission to fetch local weather and air quality. If denied, the entire app works seamlessly with default regional baselines.</p>
               </div>
               <div className="flex items-start gap-2.5">
-                <span className="text-moss-400 mt-0.5 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p><b>Client-Side Storage:</b> Daily footprint calculations, goals, streak counters, and badge unlocks are saved exclusively in your browser's Local Storage.</p>
               </div>
               <div className="flex items-start gap-2.5">
-                <span className="text-moss-400 mt-0.5 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p><b>Secure AI Coaching:</b> Coaching advice is processed through a secure serverless endpoint (`/api/coach`) without exposing secrets or retaining personal records.</p>
               </div>
               <div className="flex items-start gap-2.5">
-                <span className="text-moss-400 mt-0.5 font-bold">✓</span>
+                <Check className="w-4 h-4 text-moss-400 mt-0.5 shrink-0" />
                 <p><b>External Services:</b> Weather and Air Quality queries communicate with public telemetry endpoints (Open-Meteo / OpenWeatherMap) solely to retrieve local atmospheric conditions.</p>
               </div>
             </div>
@@ -284,8 +284,8 @@ export default function Settings() {
             </div>
 
             {resetDone && (
-              <p className="mt-3 text-xs text-moss-400 animate-rise">
-                ✓ All local data has been successfully cleared.
+              <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-moss-400 animate-rise">
+                <CheckCircle className="w-3.5 h-3.5 text-moss-400 shrink-0" /> All local data has been successfully cleared.
               </p>
             )}
           </GlassCard>

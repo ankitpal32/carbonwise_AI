@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import GlassCard from '../common/GlassCard'
 import { getReductionPlan } from '../../data/carbonData'
-import { IconCar, IconBolt, IconPlate, IconBottle, IconCheck, IconChevronRight, IconSparkles } from '../common/Icons'
+import { IconCar, IconBolt, IconPlate, IconBottle, IconCheck, IconChevronRight, IconSparkles, CheckCircle } from '../common/Icons'
 
 const ICONS = {
   car: <IconCar className="w-5 h-5" />,
@@ -64,13 +64,20 @@ export default function ReductionPlanner({ breakdown, completedChallenges = {}, 
                     <button
                       type="button"
                       onClick={() => onToggleChallenge(action.challengeId, 15)}
-                      className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
+                      className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 ${
                         isCompleted
                           ? 'border border-moss-500/40 bg-moss-500/15 text-moss-300'
                           : 'btn-secondary text-xs w-full justify-center'
                       }`}
                     >
-                      {isCompleted ? 'Challenge Completed ✓' : 'Mark as Challenge Done'}
+                      {isCompleted ? (
+                        <>
+                          <CheckCircle className="w-3.5 h-3.5 text-moss-400" />
+                          <span>Challenge Completed</span>
+                        </>
+                      ) : (
+                        'Mark as Challenge Done'
+                      )}
                     </button>
                   ) : (
                     <Link

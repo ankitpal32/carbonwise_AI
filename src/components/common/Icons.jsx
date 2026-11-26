@@ -214,3 +214,41 @@ export function IconAward({ className = 'w-5 h-5' }) {
     </svg>
   )
 }
+
+// Re-exports from lucide-react for uniform, professional icon usage across the application
+export {
+  Leaf,
+  Car,
+  Bus,
+  Train,
+  Bike,
+  Footprints,
+  Zap,
+  Utensils,
+  Recycle,
+  TreePine,
+  Sparkles,
+  Target,
+  Award,
+  Bot,
+  ShieldCheck,
+  MapPin,
+  Flame,
+  Check,
+  CheckCircle,
+  ChevronRight,
+  ArrowRight,
+  TrendingUp,
+  X,
+  RefreshCw,
+  Sliders,
+  CloudSun,
+  Wind,
+  Droplets,
+  Calendar,
+  AlertCircle,
+  Share2,
+  Download,
+  Upload,
+  RotateCcw,
+} from 'lucide-react'

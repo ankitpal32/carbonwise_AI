@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import GlassCard from '../common/GlassCard'
-import { IconRobot, IconSparkles, IconClose, IconTarget, IconArrowRight, IconShieldCheck } from '../common/Icons'
+import { IconRobot, IconSparkles, IconClose, IconTarget, IconArrowRight, IconShieldCheck, MapPin } from '../common/Icons'
 import { fetchCoachAdvice } from '../../utils/geminiService'
 import { getImpactLevel } from '../../data/carbonData'
 
@@ -126,7 +126,10 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
           {locationInfo?.formattedName && (
             <div className="mt-1 flex items-center justify-between text-[11px] text-bark-400">
               <span>Regional Context:</span>
-              <span>📍 {locationInfo.formattedName}</span>
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-moss-400 shrink-0" />
+                <span>{locationInfo.formattedName}</span>
+              </span>
             </div>
           )}
         </div>

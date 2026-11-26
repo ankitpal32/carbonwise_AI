@@ -21,7 +21,7 @@ export default function Footer() {
           </div>
 
           <p className="text-center text-xs text-bark-400 sm:text-right">
-            Local-First Architecture · No Account Required
+            © {new Date().getFullYear()} CarbonWise AI · Local-First Architecture · No Account Required
           </p>
         </div>
 
