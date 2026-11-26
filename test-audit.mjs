@@ -24,6 +24,7 @@ import {
   calculateStreaks,
   saveGoal,
   getGoal,
+  getPoints,
   saveTodayEntry,
   getHistory,
   exportDataAsJSON,
@@ -930,6 +931,155 @@ const contrastOnCard = contrastRatio(bark400Hex, '#0c1b14')
 assert(
   contrastOnBg >= 4.5 && contrastOnCard >= 4.5,
   `[19.6] tailwind.config.js bark-400 (${bark400Hex}) satisfies WCAG AA contrast >= 4.5:1 (got bg: ${contrastOnBg.toFixed(2)}:1, card: ${contrastOnCard.toFixed(2)}:1)`
+)
+
+// 20. Targeted Quality, Robustness & Behavioral Boundary Suite
+console.log('\n--- 20. Targeted Quality, Robustness & Behavioral Boundary Suite ---')
+
+// 20.1 Calculation boundaries & minimum footprint
+const minFootprint = calculateCarbonScore({
+  transport: 'walking',
+  electricity: 'low',
+  food: 'vegetarian',
+  plastic: 'low',
+})
+assert(
+  minFootprint.total === 3 && minFootprint.breakdown.transport === 0,
+  `[20.1] Minimum active low-carbon choices calculate expected baseline total of 3.0 kg CO2e (got ${minFootprint.total})`
+)
+
+// 20.2 Calculation robustness with missing/unexpected input types
+const weirdInputs = calculateCarbonScore({
+  transport: 12345,
+  electricity: ['not', 'valid'],
+  food: null,
+  plastic: undefined,
+})
+assert(
+  typeof weirdInputs.total === 'number' && Number.isFinite(weirdInputs.total) && weirdInputs.total > 0,
+  `[20.2] Malformed/unexpected input types safely fall back to finite default score (${weirdInputs.total})`
+)
+
+// 20.3 Storage corruption resistance & schema recovery
+global.window.localStorage.setItem('carbonwise_history', '{corrupted_json:::')
+global.window.localStorage.setItem('carbonwise_goal', 'undefined')
+global.window.localStorage.setItem('carbonwise_points', 'NaN')
+
+const recoveredHistory = getHistory()
+const recoveredGoal = getGoal()
+const recoveredPoints = getPoints()
+
+assert(
+  Array.isArray(recoveredHistory) && recoveredHistory.length === 0,
+  '[20.3a] Corrupted history in localStorage safely recovers to empty array'
+)
+assert(
+  recoveredGoal === null,
+  '[20.3b] Corrupted goal in localStorage safely recovers to null'
+)
+assert(
+  recoveredPoints === 0,
+  '[20.3c] Corrupted points in localStorage safely recovers to 0'
+)
+
+// Clean corrupted state
+clearAllData()
+
+// 20.4 Streak calculation with inverted / non-chronological history
+const disorderedHistory = [
+  { date: '2026-11-26', score: 8.5 },
+  { date: '2026-11-20', score: 7.2 },
+  { date: '2026-11-25', score: 9.1 },
+  { date: 'invalid-date', score: 5.0 },
+]
+const disorderedStreaks = calculateStreaks(disorderedHistory)
+assert(
+  typeof disorderedStreaks.currentStreak === 'number' && typeof disorderedStreaks.maxStreak === 'number',
+  `[20.4] Streak calculator handles disordered dates and malformed strings safely without throwing (max: ${disorderedStreaks.maxStreak})`
+)
+
+// 20.5 Prototype pollution defense in importDataFromJSON
+const prototypePollutionPayload = JSON.stringify({
+  __proto__: { polluted: true },
+  constructor: { prototype: { polluted: true } },
+  history: [{ date: '2026-11-26', score: 5.5 }],
+})
+const pollutionResult = importDataFromJSON(prototypePollutionPayload)
+assert(
+  pollutionResult.success === false && Object.prototype.polluted === undefined,
+  '[20.5] importDataFromJSON safely rejects prototype pollution payloads without polluting Object prototype'
+)
+
+// 20.6 Bounded integer clamping on points import
+const largePointsPayload = JSON.stringify({
+  points: 9999999999,
+  history: [],
+})
+const pointsImportResult = importDataFromJSON(largePointsPayload)
+assert(
+  pointsImportResult.success === true && getPoints() <= 1000000,
+  `[20.6] importDataFromJSON clamps excessive points to maximum safe ceiling (got ${getPoints()})`
+)
+
+// 20.7 CSV formula injection (CWE-1236) defense
+saveTodayEntry({
+  date: '2026-11-26',
+  score: 10.5,
+  breakdown: { transport: 4.6, electricity: 3.0, food: 2.0, plastic: 0.9 },
+  factorVersion: '=HYPERLINK("http://evil.com")',
+})
+const exportedCsv = exportDataAsCSV()
+assert(
+  !exportedCsv.includes(',=HYPERLINK') && exportedCsv.includes(",'=HYPERLINK"),
+  '[20.7] exportDataAsCSV defangs formula injection characters (=, +, -, @) with leading quotes'
+)
+
+// 20.8 Goal target percentage boundaries enforcement
+const clampedLowGoal = saveGoal({ targetPercent: 2, enabled: true })
+const clampedHighGoal = saveGoal({ targetPercent: 95, enabled: true })
+assert(
+  clampedLowGoal.targetPercent === 5 && clampedHighGoal.targetPercent === 60,
+  `[20.8] saveGoal strictly enforces [5%, 60%] boundaries (got low: ${clampedLowGoal.targetPercent}%, high: ${clampedHighGoal.targetPercent}%)`
+)
+
+// 20.9 Proxy cross-origin restriction for third-party Vercel subdomains
+const mockVercelAttackerReq = {
+  method: 'POST',
+  headers: {
+    origin: 'https://attacker-app.vercel.app',
+    host: 'carbonwise-ai.vercel.app',
+  },
+  body: { score: 10 },
+}
+let mockResCode = 200
+const mockVercelRes = {
+  status(code) {
+    mockResCode = code
+    return { json: () => {} }
+  },
+}
+const prevNodeEnv = process.env.NODE_ENV
+process.env.NODE_ENV = 'production'
+await coachHandler(mockVercelAttackerReq, mockVercelRes)
+process.env.NODE_ENV = prevNodeEnv
+
+assert(
+  mockResCode === 403,
+  '[20.9] /api/coach strictly rejects arbitrary third-party .vercel.app origins with 403 Forbidden in production'
+)
+
+// 20.10 Escape key accessibility across all 4 modals
+const coachSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/coach/AICoachPanel.jsx'), 'utf8')
+const resultSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/calculator/ResultPanel.jsx'), 'utf8')
+const aboutSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/About.jsx'), 'utf8')
+const settingsSrc2 = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Settings.jsx'), 'utf8')
+
+assert(
+  coachSrc.includes("e.key === 'Escape'") &&
+  resultSrc.includes("e.key === 'Escape'") &&
+  aboutSrc.includes("e.key === 'Escape'") &&
+  settingsSrc2.includes("e.key === 'Escape'"),
+  '[20.10] All 4 application dialogs implement accessible Escape key dismissal handlers'
 )
 
 console.log(`\n======================================================`)

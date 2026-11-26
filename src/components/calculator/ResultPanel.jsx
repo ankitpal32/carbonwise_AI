@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import GlassCard from '../common/GlassCard'
 import LeafGauge from '../dashboard/LeafGauge'
 import { getRecommendations, getCalculationDetails, FACTOR_VERSION } from '../../data/carbonData'
@@ -13,6 +13,17 @@ const BREAKDOWN_META = [
 
 export default function ResultPanel({ entry, onOpenCoach }) {
   const [showFormulaModal, setShowFormulaModal] = useState(false)
+
+  useEffect(() => {
+    if (!showFormulaModal) return
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setShowFormulaModal(false)
+      }
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [showFormulaModal])
 
   if (!entry || !entry.breakdown) return null
   const recommendations = getRecommendations(entry.inputs)
@@ -134,7 +145,7 @@ export default function ResultPanel({ entry, onOpenCoach }) {
                 type="button"
                 onClick={() => setShowFormulaModal(false)}
                 className="rounded-lg p-1.5 text-bark-400 hover:text-bark-200"
-                aria-label="Close"
+                aria-label="Close calculation transparency details"
               >
                 <IconClose className="w-5 h-5" />
               </button>

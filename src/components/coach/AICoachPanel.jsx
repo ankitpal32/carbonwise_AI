@@ -27,8 +27,16 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
       setIsOffline(false)
       setCustomQuestion('')
       dialogRef.current?.focus()
+
+      const handleEscape = (e) => {
+        if (e.key === 'Escape') {
+          onClose()
+        }
+      }
+      window.addEventListener('keydown', handleEscape)
+      return () => window.removeEventListener('keydown', handleEscape)
     }
-  }, [open])
+  }, [open, onClose])
 
   if (!open || !entry) return null
 
@@ -110,7 +118,7 @@ export default function AICoachPanel({ open, onClose, entry, weather, airQuality
           <button
             onClick={onClose}
             className="rounded-lg p-1.5 text-bark-400 transition-colors hover:bg-white/[0.06] hover:text-bark-200"
-            aria-label="Close modal"
+            aria-label="Close AI Coach modal"
           >
             <IconClose className="w-5 h-5" />
           </button>

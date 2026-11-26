@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import PageLayout from '../components/layout/PageLayout'
 import GlassCard from '../components/common/GlassCard'
 import { IconClose, IconRobot, MapPin, Check, CheckCircle } from '../components/common/Icons'
@@ -13,6 +13,17 @@ export default function Settings() {
   const [showConfirmReset, setShowConfirmReset] = useState(false)
   const [resetDone, setResetDone] = useState(false)
   const [locUpdating, setLocUpdating] = useState(false)
+
+  useEffect(() => {
+    if (!showConfirmReset) return
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setShowConfirmReset(false)
+      }
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [showConfirmReset])
 
   const handleUpdateLocation = async () => {
     setLocUpdating(true)
@@ -302,7 +313,7 @@ export default function Settings() {
                 <button
                   onClick={() => setShowConfirmReset(false)}
                   className="text-bark-400 hover:text-bark-200"
-                  aria-label="Close modal"
+                  aria-label="Close confirmation dialog"
                 >
                   <IconClose className="w-5 h-5" />
                 </button>

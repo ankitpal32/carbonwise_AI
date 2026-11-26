@@ -826,12 +826,12 @@ export default async function handler(req, res) {
   if (origin && host && typeof origin === 'string') {
     try {
       const originUrl = new URL(origin)
-      // Allow localhost in development, same-origin, or matching Vercel host
+      // Allow localhost in development, same-origin, matching host, or verified production domain
       const isAllowedOrigin =
         originUrl.host === host ||
         originUrl.hostname === 'localhost' ||
         originUrl.hostname === '127.0.0.1' ||
-        originUrl.hostname.endsWith('.vercel.app')
+        originUrl.hostname === 'carbonwise-ai.vercel.app'
 
       if (!isAllowedOrigin && isProd) {
         console.warn(`[Coach Proxy] Blocked unauthorized cross-origin request from: ${originUrl.origin}`)

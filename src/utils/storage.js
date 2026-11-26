@@ -339,14 +339,23 @@ export function exportDataAsJSON() {
 
 export function exportDataAsCSV() {
   const history = getHistory()
+  const header = 'Date,TotalScore_kgCO2e,Transport_kg,Electricity_kg,Food_kg,Plastic_kg,FactorVersion\n'
   if (history.length === 0) {
-    return 'Date,TotalScore_kgCO2e,Transport_kg,Electricity_kg,Food_kg,Plastic_kg,FactorVersion\n'
+    return header
   }
 
-  const header = 'Date,TotalScore_kgCO2e,Transport_kg,Electricity_kg,Food_kg,Plastic_kg,FactorVersion\n'
+  const defang = (val) => {
+    const s = String(val ?? '')
+    if (s.startsWith('=') || s.startsWith('+') || s.startsWith('-') || s.startsWith('@')) {
+      return `'${s}`
+    }
+    return s
+  }
+
   const rows = history.map((h) => {
     const b = h.breakdown || {}
-    return `${h.date},${h.score},${b.transport || 0},${b.electricity || 0},${b.food || 0},${b.plastic || 0},${h.factorVersion || FACTOR_VERSION}`
+    const safeDate = typeof h.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.date) ? h.date : defang(h.date)
+    return `${safeDate},${Number(h.score) || 0},${Number(b.transport) || 0},${Number(b.electricity) || 0},${Number(b.food) || 0},${Number(b.plastic) || 0},${defang(h.factorVersion || FACTOR_VERSION)}`
   })
 
   return header + rows.join('\n')
@@ -355,8 +364,13 @@ export function exportDataAsCSV() {
 export function importDataFromJSON(jsonString) {
   try {
     const parsed = JSON.parse(jsonString)
-    if (!parsed || typeof parsed !== 'object') {
-      return { success: false, error: 'Invalid JSON format' }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { success: false, error: 'Invalid JSON format: payload must be a JSON object' }
+    }
+
+    // Prototype pollution guard
+    if (Object.prototype.hasOwnProperty.call(parsed, '__proto__') || Object.prototype.hasOwnProperty.call(parsed, 'constructor')) {
+      return { success: false, error: 'Malformed backup: invalid object properties detected' }
     }
 
     if (Array.isArray(parsed.history)) {
@@ -365,11 +379,17 @@ export function importDataFromJSON(jsonString) {
     }
 
     if (parsed.challenges && typeof parsed.challenges === 'object' && !Array.isArray(parsed.challenges)) {
-      safeSet(KEYS.CHALLENGES, parsed.challenges)
+      const sanitizedChallenges = {}
+      for (const [key, val] of Object.entries(parsed.challenges)) {
+        if (typeof key === 'string' && key.length <= 64 && key !== '__proto__' && key !== 'constructor' && key !== 'prototype') {
+          sanitizedChallenges[key] = Boolean(val)
+        }
+      }
+      safeSet(KEYS.CHALLENGES, sanitizedChallenges)
     }
 
-    if (typeof parsed.points === 'number') {
-      safeSet(KEYS.POINTS, Math.max(0, Math.floor(parsed.points)))
+    if (typeof parsed.points === 'number' && Number.isFinite(parsed.points)) {
+      safeSet(KEYS.POINTS, Math.max(0, Math.min(1000000, Math.floor(parsed.points))))
     }
 
     if (parsed.lastInput && typeof parsed.lastInput === 'object') {
