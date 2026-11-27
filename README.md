@@ -377,7 +377,31 @@ npm install
 cp .env.example .env
 ```
 
-### Running Locally
+### Running with Docker (One-Command Launch)
+
+You can launch the entire CarbonWise AI stack (React frontend + AI Coach API server) with a single command using Docker:
+
+```bash
+# Start with Docker Compose (single command)
+docker compose up --build
+```
+
+Or run directly with Docker CLI:
+
+```bash
+# Build the container image
+docker build -t carbonwise-ai .
+
+# Run the container (with optional Gemini API key)
+docker run -p 5173:5173 -e GEMINI_API_KEY=your_key_here carbonwise-ai
+```
+
+Access the app in your browser at:
+```text
+http://localhost:5173
+```
+
+### Running Locally without Docker
 
 ```bash
 # Start the Vite development server (includes local /api/coach proxy)
@@ -395,6 +419,7 @@ http://localhost:5173
 |---|---|
 | `npm run dev` | Starts the local Vite development server with API proxy |
 | `npm run build` | Compiles the production build into the `dist/` directory |
+| `npm start` | Starts the production Node.js HTTP server and `/api/coach` proxy |
 | `npm run preview` | Previews the production build locally |
 | `npm run lint` | Runs ESLint across the codebase |
 

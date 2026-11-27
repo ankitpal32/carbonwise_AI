@@ -1,0 +1,25 @@
+services:
+  carbonwise-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: carbonwise-ai
+    ports:
+      - "${PORT:-5173}:${PORT:-5173}"
+    environment:
+      - NODE_ENV=production
+      - PORT=${PORT:-5173}
+      - HOST=0.0.0.0
+      # Optional: Google Gemini API key for live AI Sustainability Coaching
+      # Leave empty to run with the built-in deterministic offline rule engine
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
+      # Optional: OpenWeatherMap API key (defaults to keyless Open-Meteo telemetry)
+      - VITE_OPENWEATHER_API_KEY=${VITE_OPENWEATHER_API_KEY:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 5173) + '/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
